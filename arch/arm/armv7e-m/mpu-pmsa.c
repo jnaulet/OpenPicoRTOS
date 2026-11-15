@@ -235,19 +235,19 @@ static int mpu_desc_from_addr_n(uintptr_t addr, size_t n,
         top = (bottom + size);
         /* out condition */
         if (bottom <= addr &&
-            top >= (addr + n) &&
             size >= n) break;
     }
 
     size_t part_len = size >> 3;
     size_t before = div_floor((addr - bottom), part_len);
-    size_t before_len = before * part_len;
     size_t after = div_floor(top - (addr + n), part_len);
-    size_t after_len = after * part_len;
 
     /* overflows */
-    arch_assert(after <= (size_t)8, after = 0);
-    arch_assert(before <= (size_t)8, before = 0);
+    if (after > (size_t)8) after = 0;
+    if (before > (size_t)8) before = 0;
+
+    size_t before_len = before * part_len;
+    size_t after_len = after * part_len;
 
     d->RBAR = bottom;
     d->SIZE = p2 - 1;
@@ -270,28 +270,28 @@ void arch_mpu_add_region(int pid, const void *addr, size_t n, mpu_mode_t mode)
     if (n == 0 || region_already_exists(pid, addr, n, mode) > -1)
         return;
 
-    size_t left = n;
+    int left = (int)n;
     struct mpu_entry *entry = NULL;
     uintptr_t MPU_RBAR = (uintptr_t)addr;
     uint32_t MPU_RASR = RASR_from_mode(mode);
 
-    for (;;) {
+    while (left > 0) {
 
         size_t index;
-        bool is_kernel = (pid < 0);
 
-        if (is_kernel) {
+        if (pid == PID_KERNEL) {
             index = mpu.count - 1;
             arch_assert(index < (size_t)MPU_PMSAV7_DREGION_COUNT, return );
+            /* kernel regions are put last (highest priority) */
+            entry = &mpu.MPU[--mpu.count];
         }else{
             index = mpu.pid[pid].count;
             arch_assert(index < mpu.count, return );
+            entry = &mpu.pid[pid].MPU[mpu.pid[pid].count++];
         }
 
-        /* kernel regions are put last (highest priority) */
-        if (is_kernel) entry = &mpu.MPU[--mpu.count];
-        else entry = &mpu.pid[pid].MPU[mpu.pid[pid].count++];
-        int ncovered = mpu_desc_from_addr_n(MPU_RBAR, left, &entry->desc);
+        /* compute desc & coverage */
+        int ncovered = mpu_desc_from_addr_n(MPU_RBAR, (size_t)left, &entry->desc);
 
         /* for debug */
         entry->addr = (uintptr_t)addr;
@@ -303,12 +303,10 @@ void arch_mpu_add_region(int pid, const void *addr, size_t n, mpu_mode_t mode)
         entry->MPU_RASR = (uint32_t)(MPU_RASR | MPU_RASR_SRD(entry->desc.SRD) |
                                      MPU_RASR_SIZE(entry->desc.SIZE) |
                                      MPU_RASR_ENABLE);
-        /* out condition */
-        if ((size_t)ncovered >= left)
-            break;
 
+        /* prepare next round */
         MPU_RBAR = (uintptr_t)entry->desc.top;
-        left -= (size_t)ncovered;
+        left -= ncovered;
     }
 
     /* merge contiguous mpu entries
