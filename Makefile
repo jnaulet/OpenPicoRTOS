@@ -347,6 +347,12 @@ splint: FORCE
 cppcheck: FORCE
 	$(Q)$(MAKE) -f $(srctree)/scripts/Makefile.static __cppcheck src=$(CURDIR)
 
+cccc: FORCE
+	$(Q)$(MAKE) -f $(srctree)/scripts/Makefile.static __cccc src=$(CURDIR)
+
+cyclo: FORCE
+	$(Q)$(MAKE) -f $(srctree)/scripts/Makefile.static __cyclo src=$(CURDIR)
+
 deploy: FORCE
 	$(Q)$(MAKE) -f $(srctree)/scripts/Makefile.deploy __deploy src=$(CURDIR)
 
@@ -412,6 +418,8 @@ help:
 	@echo  '  splint          - Run splint -checks on the source code'
 	@echo  '  cppcheck        - Run cppcheck --enable=all on the source code'
 	@echo  '  staticcheck     - Run both previous checks'
+	@echo  '  cccc            - Run cccc on the source code'
+	@echo  '  cyclo           - Run cyclo -c on the source code'
 	@echo  ''
 	@echo  'Test targets:'
 	@echo  '  check           - Run static analysis on all basic platforms + unit tests'

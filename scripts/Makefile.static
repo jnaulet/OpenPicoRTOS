@@ -5,9 +5,11 @@
 PHONY := __static
 __static: __splint __cppcheck
 
-PHONY += __splint __cppcheck
+PHONY += __splint __cppcheck __cccc __cyclo
 __splint:
 __cppcheck:
+__cccc:
+__cyclo:
 
 skip-makefile := 1
 
@@ -41,12 +43,22 @@ CPPCHECKFLAGS += --suppress=missingIncludeSystem --suppress=unusedFunction
 CPPCHECKFLAGS += --suppress=unusedStructMember
 CPPCHECKFLAGS += --suppress=unmatchedSuppression
 CPPCHECKFLAGS += $(cppcheckflags-y)
+# cccc options
+CCCCFLAGS := --lang=c
 
 __splint: $(c_src-y) $(extra-y) $(subdir-ym) $(always)
 	  $(Q)splint $(SPLINTFLAGS) $(c_src-y)
 
 __cppcheck: $(c_src-y) $(extra-y) $(subdir-ym) $(always)
 	  $(Q)cppcheck $(CPPCHECKFLAGS) $(c_src-y)
+
+__cccc: $(c_src-y) $(extra-y) $(subdir-ym) $(always)
+	  $(Q)cccc $(CCCCFLAGS) $(c_src-y)
+
+__cyclo: $(c_src-y) $(extra-y) $(subdir-ym) $(always)
+	  $(Q)gcc -E -DANSI $(c_flags) $(c_src-y) > .preproc
+	  $(Q)mcstrip .preproc > .stripped
+	  $(Q)cat .stripped | cyclo -c
 
 # Declare the contents of the .PHONY variable as phony.  We keep that
 # information in a variable se we can use it in if_changed and friends.
