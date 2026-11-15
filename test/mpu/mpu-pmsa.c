@@ -2,7 +2,7 @@
 #include <stdint.h>
 
 #define arch_assert(x, or_else)			\
-  if(!(x)){ fprintf(stderr, "assert failed at line __LINE__\n"); { or_else; }}
+  if(!(x)){ fprintf(stderr, "assert failed at line %d\n", __LINE__); { or_else; }}
 
 struct mpu_desc {
     /* human-readable */
@@ -38,19 +38,19 @@ static int mpu_desc_from_addr_n(uintptr_t addr, size_t n,
         top = (bottom + size);
         /* out condition */
         if (bottom <= addr &&
-	    top >= (addr + n) &&
 	    size >= n) break;
     }
 
     size_t part_len = size >> 3;
     size_t before = div_floor((addr - bottom), part_len);
-    size_t before_len = before * part_len;
     size_t after = div_floor(top - (addr + n), part_len);
-    size_t after_len = after * part_len;
 
     /* overflows */
-    arch_assert(after <= (size_t)8, after = 0);
-    arch_assert(before <= (size_t)8, before = 0);
+    if (after > (size_t)8) after = 0;
+    if (before > (size_t)8) before = 0;
+
+    size_t before_len = before * part_len;
+    size_t after_len = after * part_len;
 
     d->RBAR = bottom;
     d->SIZE = p2 - 1;
@@ -69,23 +69,20 @@ static int find_pow2(uintptr_t addr, size_t n)
     printf("*** 0x%08lx-0x%08lx (%zu)***\n",
            addr, addr + n, n);
 
-    size_t left = n;
+    int left = (int)n;
     uintptr_t RBAR = addr;
 
-    for (;;) {
+    while(left > 0) {
         struct mpu_desc desc;
-        int s = mpu_desc_from_addr_n(RBAR, left, &desc);
+        int ncovered = mpu_desc_from_addr_n(RBAR, (size_t)left, &desc);
 
-        printf("-> 0x%08lx-0x%08lx (%zu), 0x%08x, %0x8, %08x\n",
+        printf("-> 0x%08lx-0x%08lx (%zu), 0x%08x, SIZE 0x%02x, SRD 0x%02x\n",
                desc.bottom, desc.top, (size_t)(desc.top - desc.bottom),
                desc.RBAR, desc.SIZE, desc.SRD);
 
-        if ((size_t)s >= left)
-            break;
-
         /* next */
         RBAR = (uint32_t)desc.top;
-        left -= (uint32_t)s;
+        left -= ncovered;
     }
 
     return 0;
@@ -122,6 +119,10 @@ int main(void)
     find_pow2((uintptr_t)0x24022858, (size_t)12);
     find_pow2((uintptr_t)0x20443620, (size_t)40);
     find_pow2((uintptr_t)0x204434f0, (size_t)1136);
+
+    printf("\n");
+    
+    find_pow2((uintptr_t)0x20451610, (size_t)280); /* 0x20451728 */
 
     return 0;
 }
