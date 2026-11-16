@@ -1,5 +1,15 @@
 # Release notes
 
+## picoRTOS v1.12.1
+### What's new ?
+
+picoRTOS now supports some TI MSP430 architectures & allows for some specific platforms with a fixed
+TICK-HZ rate.
+
+A careful code review has been done & a lot of small bugs & old hotfixes have been closed.
+
+An attempt has been made to compute cyclomatics complexity through cccc & cyclo & to address it whenever possible.
+
 ## picoRTOS v1.12.0
 ### What's new ?
 

@@ -238,17 +238,21 @@ Configuration targets:
 
 Other generic targets:
   all             - Build target
-
-Test targets:
-  check           - Run static analysis on all basic platforms + unit tests
+  deploy          - Deploy a picoRTOS tree in the working directory
 
 Static analysis targets:
   splint          - Run splint -checks on the source code
   cppcheck        - Run cppcheck --enable=all on the source code
   staticcheck     - Run both previous checks
+  cccc            - Run cccc on the source code
+  cyclo           - Run cyclo -c on the source code
+  
+Test targets:
+  check           - Run static analysis on all basic platforms + unit tests
+  distcheck       - Run a series of built-in tests
 
   make V=0|1 [targets] 0 => quiet build (default), 1 => verbose build
-
+  make O=dir [targets] Locate all output files in "dir", including .config
 ```
 
 ## Integration in your workflow
