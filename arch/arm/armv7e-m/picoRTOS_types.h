@@ -24,12 +24,16 @@ typedef unsigned long picoRTOS_uintptr_t;
 # define ARCH_L1_DCACHE_LINESIZE  4
 #endif
 
-# define ARCH_IDLE_STACK_COUNT      (ARCH_INITIAL_STACK_COUNT + 4) /* in -O0 */
-# define ARCH_L1_DCACHE_STACK_COUNT (ARCH_L1_DCACHE_LINESIZE / 4)
+#define ARCH_IDLE_STACK_COUNT      (ARCH_INITIAL_STACK_COUNT + 4) /* in -O0 */
+#define ARCH_L1_DCACHE_STACK_COUNT (ARCH_L1_DCACHE_LINESIZE / 4)
 
-# define ARCH_MIN_STACK_COUNT       (ARCH_IDLE_STACK_COUNT + \
-                                     (ARCH_L1_DCACHE_STACK_COUNT - \
+#if ARCH_L1_DCACHE_STACK_COUNT > 1
+# define ARCH_MIN_STACK_COUNT       (ARCH_IDLE_STACK_COUNT +            \
+                                     (ARCH_L1_DCACHE_STACK_COUNT -      \
                                       (ARCH_IDLE_STACK_COUNT % ARCH_L1_DCACHE_STACK_COUNT)))
+#else
+# define ARCH_MIN_STACK_COUNT       (ARCH_IDLE_STACK_COUNT + 1)
+#endif
 
 #define arch_break() ASM("bkpt")
 

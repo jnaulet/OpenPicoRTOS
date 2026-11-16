@@ -5,8 +5,8 @@
 
 /* CHECK FOR OBVIOUS ERRORS */
 
-#if CONFIG_CORE_COUNT > 0
-# error picoRTOS only supports 1 core, use picoRTOS-SMP
+#if CONFIG_CORE_COUNT < 1
+# error picoRTOS-SMP needs 1 or more cores
 #endif
 
 #if CONFIG_TASK_COUNT < 1
