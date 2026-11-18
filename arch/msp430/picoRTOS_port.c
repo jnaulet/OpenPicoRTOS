@@ -51,7 +51,7 @@ void arch_init(void)
                              WDTCTL_WDTCNTCL |
                              WDTCTL_WDTSSEL |
                              WDTCTL_WDTISx(0x3));
-    /* enable */
+    /* cppcheck-suppress [nullPointer] */
     *(uint8_t*)ADDR_IE1 |= (uint8_t)0x1;
 }
 
