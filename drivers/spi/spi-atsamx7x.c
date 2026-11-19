@@ -1,5 +1,7 @@
 #include "spi-atsamx7x.h"
+
 #include "picoRTOS.h"
+#include "picoRTOS_port.h"
 
 struct SPI_ATSAMX7X {
     volatile uint32_t SPI_CR;
@@ -17,6 +19,7 @@ struct SPI_ATSAMX7X {
     volatile uint32_t SPI_WPSR;
 };
 
+#define SPI_CR_LASTXFER (1 << 24)
 #define SPI_CR_SWRST  (1 << 7)
 #define SPI_CR_SPIDIS (1 << 1)
 #define SPI_CR_SPIEN  (1 << 0)
@@ -87,15 +90,16 @@ int spi_atsamx7x_init(struct spi *ctx, int base, clock_id_t clkid)
     ctx->balance = 0;
     ctx->pcs = 0;
 
-    /* software reset */
-    ctx->base->SPI_CR = (uint32_t)SPI_CR_SWRST;
+    ctx->freq = clock_get_freq(clkid);
+    picoRTOS_assert(ctx->freq > 0, return -EIO);
 
-    /* enable */
-    ctx->base->SPI_CR &= ~SPI_CR_SPIDIS;
-    ctx->base->SPI_CR |= SPI_CR_SPIEN;
+    /* reset & enable */
+    ctx->base->SPI_CR = (uint32_t)SPI_CR_SWRST;
+    ctx->base->SPI_CR = (uint32_t)SPI_CR_SPIEN;
 
     /* wait data read before transfer */
     ctx->base->SPI_MR |= SPI_MR_WDRBT;
+    ctx->base->SPI_MR |= SPI_MR_PS;
 
     return 0;
 }
@@ -123,12 +127,8 @@ static int set_bitrate(struct spi *ctx, size_t cs, unsigned long bitrate)
     picoRTOS_assert(cs < (size_t)SPI_ATSAMX7X_CS_COUNT, return -EINVAL);
     picoRTOS_assert(bitrate > 0, return -EINVAL);
 
-    clock_freq_t freq = clock_get_freq(ctx->clkid);
-
-    picoRTOS_assert(freq > 0, return -EIO);
-
     ctx->base->SPI_CSR[cs] &= SPI_CSRn_SCBR(SPI_CSRn_SCBR_M);
-    ctx->base->SPI_CSR[cs] |= SPI_CSRn_SCBR((unsigned long)freq / bitrate);
+    ctx->base->SPI_CSR[cs] |= SPI_CSRn_SCBR((unsigned long)ctx->freq / bitrate);
 
     return 0;
 }
@@ -172,7 +172,6 @@ static int set_clkmode(struct spi *ctx, size_t cs, spi_clock_mode_t clkmode)
 static int set_frame_nbits(struct spi *ctx, size_t cs, size_t frame_nbits)
 {
 #define div_ceil(x, y) (((x) + ((y) - 1)) / (y))
-
     picoRTOS_assert(cs < (size_t)SPI_ATSAMX7X_CS_COUNT, return -EINVAL);
     picoRTOS_assert(frame_nbits >= (size_t)SPI_ATSAMX7X_FRAME_NBITS_MIN, return -EINVAL);
     picoRTOS_assert(frame_nbits <= (size_t)SPI_ATSAMX7X_FRAME_NBITS_MAX, return -EINVAL);
@@ -185,6 +184,7 @@ static int set_frame_nbits(struct spi *ctx, size_t cs, size_t frame_nbits)
     ctx->frame_nbits = frame_nbits;
     ctx->frame_width = div_ceil(frame_nbits, (size_t)8);
 
+#undef div_ceil
     return 0;
 }
 
@@ -225,8 +225,8 @@ int spi_setup(struct spi *ctx, const struct spi_settings *settings)
     /* ignore cs_pol */
 
     /* cs */
-    ctx->base->SPI_MR &= ~SPI_MR_PCS(SPI_MR_PCS_M);
-    ctx->base->SPI_MR |= SPI_MR_PCS( ~(1 << settings->cs));
+    ctx->pcs = (uint32_t) ~(1 << settings->cs);
+    ctx->base->SPI_CSR[settings->cs] |= SPI_CSRn_CSAAT;
 
     return 0;
 }
@@ -242,7 +242,7 @@ static int receive_data(struct spi *ctx, uint8_t *data)
     if (SPI_RDR_PCS_GET(spi_rdr) == SPI_RDR_PCS_M)
         return -EAGAIN;
 
-    switch (ctx->frame_nbits) {
+    switch (ctx->frame_width) {
     case sizeof(uint8_t):
         *data = (uint8_t)spi_rdr;
         return (int)sizeof(uint8_t);
@@ -260,16 +260,18 @@ static int transmit_data(struct spi *ctx, const uint8_t *data)
     if ((ctx->base->SPI_SR & SPI_SR_TDRE) == 0)
         return -EAGAIN;
 
-    switch (ctx->frame_nbits) {
+    uint32_t PCS = (uint32_t)SPI_TDR_PCS(ctx->pcs);
+
+    switch (ctx->frame_width) {
     case sizeof(uint8_t):
-        ctx->base->SPI_TDR = (uint32_t)*data;
+        ctx->base->SPI_TDR = PCS | (uint32_t)*data;
         return (int)sizeof(uint8_t);
 
     default:
         break;
     }
 
-    ctx->base->SPI_TDR = (uint32_t)*(uint16_t*)data;
+    ctx->base->SPI_TDR = PCS | (uint32_t)*(uint16_t*)data;
     return (int)sizeof(uint16_t);
 }
 
@@ -300,6 +302,9 @@ int spi_xfer(struct spi *ctx, void *rx, const void *tx, size_t n)
             recv += (size_t)res;
             ctx->balance -= res;
             xfer_occurred = true;
+            /* de-assert CS as fast as possible */
+            if (recv == n)
+                ctx->base->SPI_CR = (uint32_t)SPI_CR_LASTXFER;
         }
 
         /* nothing was xfered, out */
@@ -311,4 +316,11 @@ int spi_xfer(struct spi *ctx, void *rx, const void *tx, size_t n)
         return -EAGAIN;
 
     return (int)recv;
+}
+
+struct spi *spi_claim(struct spi *ctx)
+{
+    picoRTOS_mpu_add_region(ctx->base, sizeof(*ctx->base),
+                            MM_URW | MM_NON_CACHEABLE);
+    return ctx;
 }

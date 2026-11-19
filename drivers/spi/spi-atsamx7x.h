@@ -1,7 +1,7 @@
 #ifndef SPI_ATSAMX7X_H
 #define SPI_ATSAMX7X_H
 
-#include "spi.h"
+#include "spi+safety.h"
 #include "clock.h"
 
 #include <stdint.h>
@@ -16,6 +16,7 @@ struct SPI_ATSAMX7X;
 struct spi {
     /*@temp@*/ struct SPI_ATSAMX7X *base;
     clock_id_t clkid;
+    clock_freq_t freq;
     int balance;
     size_t frame_nbits;
     size_t frame_width;
@@ -30,6 +31,7 @@ int spi_atsamx7x_set_loopback(struct spi *ctx, bool loopback);
 /* Runtime calls:
  * int spi_setup(struct spi *ctx, const struct spi_settings *settings);
  * int spi_xfer(struct spi *ctx, void *rx, const void *tx, size_t n);
+ * struct spi *spi_claim(struct spi *ctx);
  */
 
 #endif
