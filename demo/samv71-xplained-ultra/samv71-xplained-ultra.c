@@ -8,6 +8,7 @@
 #include "wd-atmel_wdt.h"
 #include "mux-atmel_pio.h"
 #include "misc-atsamx7x_matrix.h"
+#include "dma-atmel_xdmac.h"
 
 static int clock_init(/*@partial@*/ struct samv71_xplained_ultra *ctx)
 {
@@ -40,6 +41,8 @@ static int clock_init(/*@partial@*/ struct samv71_xplained_ultra *ctx)
     (void)clock_atmel_pmc_periph_clk_enable(PID_TC1_CHANNEL2);
     (void)clock_atmel_pmc_periph_clk_enable(PID_USART1);
     (void)clock_atmel_pmc_periph_clk_enable(PID_SPI0);
+    (void)clock_atmel_pmc_periph_clk_enable(PID_SPI1);
+    (void)clock_atmel_pmc_periph_clk_enable(PID_XDMAC);
 
     return 0;
 }
@@ -179,6 +182,28 @@ static int flash_init(/*@partial@*/ struct samv71_xplained_ultra *ctx)
 
 static int spi_init(/*@partial@*/ struct samv71_xplained_ultra *ctx)
 {
+    static struct dma DMA_spi_tx;
+    static struct dma DMA_spi_rx;
+
+    (void)dma_atmel_xdmac_init(&DMA_spi_tx, ADDR_XDMAC, (size_t)1);
+    (void)dma_atmel_xdmac_init(&DMA_spi_rx, ADDR_XDMAC, (size_t)0);
+
+    struct dma_atmel_xdmac_settings tx_settings = {
+        1u,
+        DMA_ATMEL_XDMAC_SWREQ_HWR_CONNECTED,
+        DMA_ATMEL_XDMAC_DSYNC_PER2MEM,
+        DMA_ATMEL_XDMAC_TYPE_PER_TRAN
+    };
+    struct dma_atmel_xdmac_settings rx_settings = {
+        2u,
+        DMA_ATMEL_XDMAC_SWREQ_HWR_CONNECTED,
+        DMA_ATMEL_XDMAC_DSYNC_PER2MEM,
+        DMA_ATMEL_XDMAC_TYPE_PER_TRAN
+    };
+
+    (void)dma_atmel_xdmac_setup(&DMA_spi_tx, &tx_settings);
+    (void)dma_atmel_xdmac_setup(&DMA_spi_rx, &rx_settings);
+
     struct spi_settings SPI_settings = {
         1000000ul,
         SPI_MODE_MASTER,
@@ -188,7 +213,13 @@ static int spi_init(/*@partial@*/ struct samv71_xplained_ultra *ctx)
         (size_t)3,
     };
 
+#if CONFIG_SPI_ATSAMX7X_DMA == 1
+    (void)spi_atsamx7x_dma_init(&ctx->SPI, ADDR_SPI0, CLOCK_ATMEL_PMC_MCK,
+                                &DMA_spi_rx, &DMA_spi_tx);
+#else
     (void)spi_atsamx7x_init(&ctx->SPI, ADDR_SPI0, CLOCK_ATMEL_PMC_MCK);
+#endif
+
     (void)spi_setup(&ctx->SPI, &SPI_settings);
     return 0;
 }
