@@ -23,5 +23,9 @@ config DMA_TI_F28X
 config DMA_NXP_EDMA
        depends on POWERPC
        bool "NXP eDMA DMA"
+       
+config DMA_ATMEL_XDMAC
+       depends on ARM
+       bool "Atmel XDMAC support"
 
 endmenu
