@@ -64,6 +64,10 @@ config SPI_ATSAMX7X_IRQDRIVEN
        depends on SPI_ATSAMX7X
        bool "Support for IRQ-driven options"
        
+config SPI_ATSAMX7X_DMA
+       depends on SPI_ATSAMX7X
+       bool "Support for DMA-driven options"
+       
 config SPI_ATSAMX7X_QSPI
        depends on ARM
        bool "ATSAMx7x series QSPI"
