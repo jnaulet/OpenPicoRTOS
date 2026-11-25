@@ -59,6 +59,10 @@ config SPI_NXP_DSPI
 config SPI_ATSAMX7X
        depends on ARM
        bool "ATSAMx7x series SPI"
+
+config SPI_ATSAMX7X_IRQDRIVEN
+       depends on SPI_ATSAMX7X
+       bool "Support for IRQ-driven options"
        
 config SPI_ATSAMX7X_QSPI
        depends on ARM
