@@ -50,7 +50,7 @@ endif
 depfile     = $(@:%.o=%.d_raw)
 inctree     = $(patsubst %/,%,$(addprefix -I,$(dir $(1))))
 
-c_flags     = -v28 -mt --c99 -ps $(debug-y) --preproc_dependency=$(depfile) \
+c_flags     = -v28 -mt --c11 -ps $(debug-y) --preproc_dependency=$(depfile) \
               $(RTOSINCLUDE) $(float-y) $(abi-y) \
               $(sort $(call inctree,$(c_src-y)) $(call inctree,$(a_src-y))) \
               --preproc_with_compile -I$(toolchain-dir)/include \

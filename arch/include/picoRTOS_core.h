@@ -2,9 +2,11 @@
 #define PICORTOS_CORE_H
 
 #ifdef S_SPLINT_S
+# define noreturn /*@noreturn@*/
 /*@external@*/ void picoRTOS_core_sef(/*@sef@*/ bool pred);
 /*@external@*/ void ASM(/*@observer@*/ const char *s);
 #else
+# include <stdnoreturn.h>
 # define picoRTOS_core_sef(x)
 /* define ASM for each known compiler */
 # if defined(__GNUC__)

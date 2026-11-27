@@ -72,6 +72,7 @@ void picoRTOS_sleep_until(picoRTOS_tick_t *ref, picoRTOS_tick_t period)
 void picoRTOS_kill(int errnum)
 {
     arch_syscall(SYSCALL_KILL, &errnum);
+    for (;;) picoRTOS_assert_void(false);
 }
 
 /**

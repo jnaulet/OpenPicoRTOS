@@ -411,6 +411,7 @@ picoRTOS_stack_t *picoRTOS_irq(picoRTOS_stack_t *sp, picoRTOS_irq_t irq)
     picoRTOS.irq[irq].fn(picoRTOS.irq[irq].priv);
     return sp;
 }
+
 void picoRTOS_register_interrupt(picoRTOS_irq_t irq,
                                  picoRTOS_isr_fn fn,
                                  void *priv)
