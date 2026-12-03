@@ -7,7 +7,7 @@
 #include "can-bosch_mcan.h"
 #include "adc-atmel_afec.h"
 #include "pwm-atsamx7x_tc.h"
-#include "uart-atsamx7x_usart.h"
+#include "uart-atsamx7x.h"
 #include "flash-atmel_eefc.h"
 #if CONFIG_SPI_ATSAMX7X_DMA == 1
 # include "spi-atsamx7x+dma.h"

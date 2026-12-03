@@ -160,8 +160,8 @@ static int uart_init(/*@partial@*/ struct same70_xplained_ultra *ctx)
         UART_CSTOPB_1BIT
     };
 
-    (void)uart_atsamx7x_usart_init(&ctx->UART, ADDR_USART1, CLOCK_ATMEL_PMC_PCK(4));
-    (void)uart_atsamx7x_usart_set_usclks(&ctx->UART, UART_ATSAMX7X_USART_USCLKS_PCK);
+    (void)uart_atsamx7x_init(&ctx->UART, ADDR_USART1, CLOCK_ATMEL_PMC_PCK(4));
+    (void)uart_atsamx7x_set_usclks(&ctx->UART, UART_ATSAMX7X_USCLKS_PCK);
     (void)uart_setup(&ctx->UART, &UART_settings);
 
     return 0;

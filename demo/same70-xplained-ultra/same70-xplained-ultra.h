@@ -5,7 +5,7 @@
 #include "can-bosch_mcan.h"
 #include "adc-atmel_afec.h"
 #include "pwm-atsamx7x_tc.h"
-#include "uart-atsamx7x_usart.h"
+#include "uart-atsamx7x.h"
 #include "flash-atmel_eefc.h"
 #include "spi-atsamx7x_qspi.h"
 #include "flash-ext-sst26vf.h"

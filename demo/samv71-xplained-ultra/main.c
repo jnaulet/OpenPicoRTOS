@@ -86,7 +86,9 @@ static void spi_main(void *priv)
     picoRTOS_tick_t ref = picoRTOS_get_tick();
 
     for (;;) {
+        /*@+matchanyintegral@*/
         uint8_t xfer[6] = { 0, 1, 2, 3, 4, 5 };
+        /*@=matchanyintegral@*/
         size_t left = sizeof(xfer);
 
         while (left > 0) {
