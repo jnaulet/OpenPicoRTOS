@@ -1,11 +1,12 @@
-#include "uart-atsamx7x_usart.h"
+#include "uart-atsamx7x+irqdriven.h"
 
 #include "picoRTOS.h"
 #include "picoRTOS_port.h"
+#include "picoRTOS_device.h"
 
 #include <stdint.h>
 
-struct UART_ATSAMX7X_USART {
+struct UART_ATSAMX7X_ {
     volatile uint32_t US_CR;
     volatile uint32_t US_MR;
     volatile uint32_t US_IER;
@@ -88,8 +89,8 @@ struct UART_ATSAMX7X_USART {
 #define US_MR_CHRL(x)          (((x) & US_MR_CHRL_M) << 6)
 #define US_MR_USCLKS_M         0x3u
 #define US_MR_USCLKS(x)        (((x) & US_MR_USCLKS_M) << 4)
-#define US_MR_USART_MODE_M     0xfu
-#define US_MR_USART_MODE(x)    ((x) & US_MR_USART_MODE_M)
+#define US_MR_MODE_M     0xfu
+#define US_MR_MODE(x)    ((x) & US_MR_MODE_M)
 
 #define US_CSR_MANERR  (1 << 24)
 #define US_CSR_CTS     (1 << 23)
@@ -124,44 +125,88 @@ struct UART_ATSAMX7X_USART {
 #define US_WPMR_WPKEY(x) (((x) & US_WPMR_WPKEY_M) << 8)
 #define US_WPMR_WPEN     (1 << 0)
 
-/* Function: uart_atsamx7x_usart_init
- * Initializes an UART/USART
+static void uart_isr(void *priv)
+{
+    int deadlock = CONFIG_DEADLOCK_COUNT;
+    struct uart *ctx = (struct uart*)priv;
+
+    /* rx */
+    while ((ctx->base->US_CSR & US_CSR_RXRDY) != 0 &&
+           deadlock-- != 0) {
+        /* store data if possible */
+        if (fifo_head_is_writable(&ctx->rx_fifo)) {
+            ctx->rx_buf[ctx->rx_fifo.w] = (char)ctx->base->US_RHR;
+            fifo_head_push(&ctx->rx_fifo);
+        }else{ /* drop */
+            /*@i@*/ (void)ctx->base->US_RHR;
+            break;
+        }
+    }
+
+    /* check */
+    picoRTOS_assert_void(deadlock != -1);
+
+    /* tx */
+    while ((ctx->base->US_CSR & US_CSR_TXEMPTY) != 0 &&
+           deadlock-- != 0) {
+        /* unstack data if possible */
+        if (fifo_head_is_readable(&ctx->tx_fifo)) {
+            fifo_head_pop(&ctx->tx_fifo);
+            ctx->base->US_THR = (uint32_t)ctx->tx_buf[ctx->tx_fifo.r];
+        }else{
+            /* disable */
+            ctx->base->US_IDR = (uint32_t)US_CSR_TXEMPTY;
+            break;
+        }
+    }
+
+    /* check */
+    picoRTOS_assert_void(deadlock != -1);
+}
+
+/* Function: uart_atsamx7x_irqdriven_init
+ * Initializes an irqdriven UART/
  *
  * Parameters:
  *  ctx - The UART to init
  *  base - The UART base address
  *  clkid - the UART clock ID
+ *  irq - the UART-related IRQ
  *
  * Returns:
  * Always 0
  */
-int uart_atsamx7x_usart_init(struct uart *ctx, int base, clock_id_t clkid)
+int uart_atsamx7x_irqdriven_init(struct uart *ctx, int base, clock_id_t clkid, picoRTOS_irq_t irq)
 {
-    ctx->base = (struct UART_ATSAMX7X_USART*)base; // NOLINT
+    picoRTOS_assert(irq <= (picoRTOS_irq_t)DEVICE_INTERRUPT_VECTOR_COUNT, return -EINVAL);
+
+    ctx->base = (struct UART_ATSAMX7X_*)base; // NOLINT
     ctx->clkid = clkid;
+
+    fifo_head_init(&ctx->rx_fifo, sizeof(ctx->rx_buf) - 1);
+    fifo_head_init(&ctx->tx_fifo, sizeof(ctx->tx_buf) - 1);
+
+    /* register interrupt */
+    picoRTOS_register_interrupt(irq, uart_isr, ctx);
 
     /* reset & enable */
     ctx->base->US_CR = (uint32_t)(US_CR_RSTSTA | US_CR_RSTTX | US_CR_RSTRX);
-    arch_delay_us(100ul);
     ctx->base->US_CR = (uint32_t)(US_CR_TXEN | US_CR_RXEN);
-    ctx->base->US_MR = 0;
+
+    /* enable rx int */
+    ctx->base->US_IER = (uint32_t)US_CSR_RXRDY;
+    arch_enable_interrupt(irq);
+
+    /* mpu */
+    arch_mpu_add_region(PID_IRQ((int)irq), ctx->base, sizeof(*ctx->base), MM_PRW | MM_NON_CACHEABLE);
+    arch_mpu_add_region(PID_IRQ((int)irq), ctx, sizeof(*ctx), MM_PRW);
 
     return 0;
 }
 
-/* Function: uart_atsamx7x_usart_set_usclks
- * Selects the UART input clock
- *
- * Parameters:
- *  ctx - The UART to configure
- *  usclks - The clock to use
- *
- * Returns:
- * 0 if clock is supported, -EINVAL otherwise
- */
-int uart_atsamx7x_usart_set_usclks(struct uart *ctx, uart_atsamx7x_usart_usclks_t usclks)
+int uart_atsamx7x_set_usclks(struct uart *ctx, uart_atsamx7x_usclks_t usclks)
 {
-    picoRTOS_assert(usclks < UART_ATSAMX7X_USART_USCLKS_COUNT, return -EINVAL);
+    picoRTOS_assert(usclks < UART_ATSAMX7X_USCLKS_COUNT, return -EINVAL);
 
     ctx->base->US_MR &= ~US_MR_USCLKS(US_MR_USCLKS_M);
     ctx->base->US_MR |= US_MR_USCLKS(usclks);
@@ -188,8 +233,8 @@ static int set_baudrate(struct uart *ctx, unsigned long baudrate)
 
 static int set_cs(struct uart *ctx, size_t cs)
 {
-    picoRTOS_assert(cs >= (size_t)UART_ATSAMX7X_USART_CS_MIN, return -EINVAL);
-    picoRTOS_assert(cs <= (size_t)UART_ATSAMX7X_USART_CS_MAX, return -EINVAL);
+    picoRTOS_assert(cs >= (size_t)UART_ATSAMX7X_CS_MIN, return -EINVAL);
+    picoRTOS_assert(cs <= (size_t)UART_ATSAMX7X_CS_MAX, return -EINVAL);
 
     ctx->base->US_MR &= ~US_MR_CHRL(US_MR_CHRL_M);
     ctx->base->US_MR |= US_MR_CHRL(cs - (size_t)5);
@@ -264,16 +309,19 @@ int uart_write(struct uart *ctx, const char *buf, size_t n)
     int sent = 0;
 
     while ((size_t)sent != n) {
-        if ((ctx->base->US_CSR & US_CSR_TXRDY) == 0)
+        if (fifo_head_is_writable(&ctx->tx_fifo)) {
+            ctx->tx_buf[ctx->tx_fifo.w] = buf[sent++];
+            fifo_head_push(&ctx->tx_fifo);
+        }else
             break;
-
-        ctx->base->US_THR = (uint32_t)buf[sent++];
     }
 
     if (sent == 0)
         return -EAGAIN;
 
-    return sent;
+    /* trigger tx isr */
+    ctx->base->US_IER = (uint32_t)US_CSR_TXEMPTY;
+    return sent; /* FIXME */
 }
 
 int uart_read(struct uart *ctx, char *buf, size_t n)
@@ -283,10 +331,11 @@ int uart_read(struct uart *ctx, char *buf, size_t n)
     int recv = 0;
 
     while ((size_t)recv != n) {
-        if ((ctx->base->US_CSR & US_CSR_RXRDY) == 0)
+        if (fifo_head_is_readable(&ctx->rx_fifo)) {
+            fifo_head_pop(&ctx->rx_fifo);
+            buf[recv++] = ctx->rx_buf[ctx->rx_fifo.r];
+        }else
             break;
-
-        buf[recv++] = (char)ctx->base->US_RHR;
     }
 
     if (recv == 0)
@@ -297,7 +346,6 @@ int uart_read(struct uart *ctx, char *buf, size_t n)
 
 struct uart *uart_claim(struct uart *ctx)
 {
-    picoRTOS_mpu_add_region(ctx->base, sizeof(*ctx->base),
-                            MM_URW | MM_NON_CACHEABLE);
+    picoRTOS_mpu_add_region(ctx->base, sizeof(*ctx->base), MM_URW | MM_NON_CACHEABLE);
     return ctx;
 }

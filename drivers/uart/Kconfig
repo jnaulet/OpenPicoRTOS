@@ -46,14 +46,10 @@ config UART_NXP_LINFLEXD
        
 config UART_ATSAMX7X
        depends on ARM
-       bool "ATSAMx7x series UART"
-
-config UART_ATSAMX7X_USART
-       depends on ARM
        bool "ATSAMx7x series UART/USART"
 
-config UART_ATSAMX7X_USART_IRQDRIVEN
-       depends on UART_ATSAMX7X_USART
+config UART_ATSAMX7X_IRQDRIVEN
+       depends on UART_ATSAMX7X
        bool "Support for IRQ-driven driver"
 
 endmenu
