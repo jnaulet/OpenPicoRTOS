@@ -40,6 +40,7 @@ void picoRTOS_mutex_init(struct picoRTOS_mutex *mutex)
  * >
  * > <ins>Beware</ins>: this is potentially a violation of the tasks priorities order
  */
+/* cppcheck-suppress [staticFunction] */
 int picoRTOS_mutex_trylock(struct picoRTOS_mutex *mutex)
 {
     picoRTOS_atomic_t pid = (picoRTOS_atomic_t)picoRTOS_self();

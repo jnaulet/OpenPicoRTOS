@@ -27,6 +27,7 @@ void arch_smp_init(void)
     arch_spinlock_init();
 }
 
+/* cppcheck-suppress [constParameterPointer] */
 void arch_core_init(picoRTOS_core_t core, picoRTOS_stack_t *sp)
 {
     arch_assert_void(core > 0);

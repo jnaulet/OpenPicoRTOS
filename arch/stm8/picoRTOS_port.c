@@ -54,6 +54,8 @@ picoRTOS_stack_t *arch_prepare_stack(picoRTOS_stack_t *stack,
     /* stm8 has a post-decrementing stack */
     picoRTOS_stack_t *sp = stack + (stack_count - (ARCH_INTIAL_STACK_COUNT + 1));
 
+    /*@i@*/ (void)priv; /* FIXME: ugly cppcheck warning removal */
+
     sp[0] = (picoRTOS_stack_t)0;
     sp[1] = (picoRTOS_stack_t)0;
     sp[2] = (picoRTOS_stack_t)((unsigned)priv >> 8);

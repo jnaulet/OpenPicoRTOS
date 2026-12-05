@@ -33,6 +33,7 @@ void picoRTOS_futex_init(picoRTOS_futex_t *futex)
  * ### RETURN
  * > Returns 0 if the futex has been acquired, -`EAGAIN` otherwise
  */
+/* cppcheck-suppress [staticFunction] */
 int picoRTOS_futex_trylock(picoRTOS_futex_t *futex)
 {
     if (arch_test_and_set((picoRTOS_atomic_t*)futex) != (picoRTOS_atomic_t)0)

@@ -219,6 +219,7 @@ static int arch_xfer_to_core1(unsigned long value)
 /*@external@*/ extern picoRTOS_stack_t __StackBottom1[];
 /*@external@*/ extern picoRTOS_stack_t __StackTop1[];
 
+/* cppcheck-suppress [constParameterPointer] */
 void arch_core_init(picoRTOS_core_t core, picoRTOS_stack_t *sp)
 {
     /* only 1 auxiliary core */
