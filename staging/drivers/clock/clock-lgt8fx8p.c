@@ -64,7 +64,7 @@ static int set_pmcr(register uint8_t value)
     return 0;
 }
 
-int clock_lgt8fx8p_init(struct clock_settings *settings)
+int clock_lgt8fx8p_init(const struct clock_settings *settings)
 {
     picoRTOS_assert(settings->mclk < CLOCK_LGT8FX8P_MCLK_COUNT, return -EINVAL);
     picoRTOS_assert(settings->wdclks < CLOCK_LGT8FX8P_WDCLKS_COUNT, return -EINVAL);

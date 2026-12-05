@@ -32,7 +32,7 @@ struct clock_settings {
     unsigned int clkdiv;
 };
 
-int clock_numicro_init(struct clock_settings *settings);
+int clock_numicro_init(const struct clock_settings *settings);
 
 /* Implements:
  *

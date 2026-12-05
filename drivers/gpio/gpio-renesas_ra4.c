@@ -64,6 +64,7 @@ int gpio_setup(struct gpio *ctx, const struct gpio_settings *settings)
     return 0;
 }
 
+/* cppcheck-suppress [staticFunction] */
 void gpio_write(struct gpio *ctx, bool value)
 {
     if (value ^ ctx->invert) ctx->base->PCNTR3 = ctx->mask;

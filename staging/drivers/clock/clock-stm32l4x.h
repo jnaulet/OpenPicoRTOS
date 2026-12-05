@@ -70,7 +70,7 @@ struct clock_settings {
     unsigned apb2_prescaler;
 };
 
-int clock_stm32l4x_init(struct clock_settings *settings);
+int clock_stm32l4x_init(const struct clock_settings *settings);
 
 typedef enum {
     /* AHB1 */

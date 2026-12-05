@@ -189,7 +189,7 @@ static int set_psc_and_seg(struct can *ctx, size_t psc, size_t tq)
     bs2 = tq - bs1;
 
     /* ignore out of bounds values */
-    if (bs1 < (size_t)BS1_MIN || bs1 > (size_t)BS1_MAX ||
+    if (bs1 < (size_t)BS1_MIN ||
         bs2 < (size_t)BS2_MIN || bs2 > (size_t)BS2_MAX)
         return -EINVAL;
 
@@ -411,8 +411,9 @@ int can_read(struct can *ctx, can_id_t *id, void *buf, size_t n)
     return -EAGAIN;
 }
 
-int can_request_frame(/*@unused@*/ struct can *ctx __attribute__((unused)),
-                      /*@unused@*/ can_id_t id __attribute__((unused)))
+int can_request_frame(struct can *ctx, can_id_t id)
 {
+    /*@i@*/ (void)ctx;
+    /*@i@*/ (void)id;
     return -ENOSYS;
 }

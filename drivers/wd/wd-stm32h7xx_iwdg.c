@@ -119,8 +119,9 @@ int wd_start(struct wd *ctx)
     return 0;
 }
 
-int wd_stop(/*@unused@*/ struct wd *ctx __attribute__((unused)))
+int wd_stop(struct wd *ctx)
 {
+    /*@i@*/ (void)ctx;
     return 0;
 }
 

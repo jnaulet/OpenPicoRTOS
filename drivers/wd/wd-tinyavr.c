@@ -76,7 +76,8 @@ int wd_stop(struct wd *ctx)
     return 0;
 }
 
-void wd_refresh(/*@unused@*/ struct wd *ctx __attribute__((unused)))
+void wd_refresh(struct wd *ctx)
 {
+    /*@i@*/ (void)ctx;
     ASM("wdr");
 }

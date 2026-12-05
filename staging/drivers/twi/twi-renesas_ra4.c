@@ -242,7 +242,7 @@ static int twi_write_as_master_xfer(struct twi *ctx, const void *buf, size_t n)
     picoRTOS_assert(n > 0, return -EINVAL);
 
     int nwritten = 0;
-    uint8_t *buf8 = (uint8_t*)buf;
+    const uint8_t *buf8 = (const uint8_t*)buf;
 
     while (nwritten != (int)n) {
         /* NACK */

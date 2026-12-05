@@ -153,7 +153,7 @@ static int switch_to_lsi(void)
     return 0;
 }
 
-int clock_stm8_init(struct clock_settings *settings)
+int clock_stm8_init(const struct clock_settings *settings)
 {
     picoRTOS_assert(settings->ckm < CLOCK_STM8_CKM_COUNT, return -EINVAL);
     picoRTOS_assert(settings->cpudiv < CLOCK_STM8_CPUDIV_COUNT, return -EINVAL);

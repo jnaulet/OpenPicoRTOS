@@ -886,7 +886,7 @@ static int sw_setup(clock_stm32h7xx_sw_t sw)
  * Returns:
  * 0 if success, -errno otherwise
  */
-int clock_stm32h7xx_init(struct clock_settings *settings)
+int clock_stm32h7xx_init(const struct clock_settings *settings)
 {
     int res;
 

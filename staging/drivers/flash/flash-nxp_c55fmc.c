@@ -77,11 +77,11 @@ int flash_get_attributes(struct flash *ctx, struct flash_attributes *attr)
     return 0;
 }
 
-int flash_nxp_c55fmc_get_block_addr(/*@unused@*/ struct flash *ctx __attribute__ ((unused)),
-                                    size_t block)
+int flash_nxp_c55fmc_get_block_addr(struct flash *ctx, size_t block)
 {
     picoRTOS_assert(block < (size_t)FLASH_NXP_C55FMC_SECTOR_COUNT, return -EINVAL);
 
+    /*@i@*/ (void)ctx;
     return (int)map[block].start_addr;
 }
 
@@ -183,14 +183,14 @@ int flash_erase(struct flash *ctx, size_t offset)
     return -EIO;
 }
 
-int flash_nxp_c55fmc_blankcheck(/*@unused@*/ struct flash *ctx __attribute__ ((unused)),
-                                size_t block)
+int flash_nxp_c55fmc_blankcheck(struct flash *ctx, size_t block)
 {
     picoRTOS_assert(block < (size_t)FLASH_NXP_C55FMC_SECTOR_COUNT, return -EINVAL);
 
+    /*@i@*/ (void)ctx;
     const struct nxp_c55fmc_bit_mapping *m = &map[block];
 
-    uint32_t *ptr32 = (uint32_t*)m->start_addr;
+    const uint32_t *ptr32 = (uint32_t*)m->start_addr;
     size_t count = (size_t)((m->end_addr - m->start_addr) + 1) / sizeof(uint32_t);
 
     while (count-- != 0) {

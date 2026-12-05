@@ -519,8 +519,9 @@ int can_read(struct can *ctx, can_id_t *id, void *buf, size_t n)
     /*@notreached@*/ return -EIO;
 }
 
-int can_request_frame(/*@unused@*/ struct can *ctx __attribute__((unused)),
-                      /*@unused@*/ can_id_t id __attribute__((unused)))
+int can_request_frame(struct can *ctx, can_id_t id)
 {
+    /*@i@*/ (void)ctx;
+    /*@i@*/ (void)id;
     return -ENOSYS;
 }

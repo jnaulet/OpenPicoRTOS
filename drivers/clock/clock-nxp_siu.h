@@ -41,6 +41,6 @@ struct clock_settings {
     unsigned long etpudiv;
 };
 
-int clock_nxp_siu_init(struct clock_settings *settings);
+int clock_nxp_siu_init(const struct clock_settings *settings);
 
 #endif

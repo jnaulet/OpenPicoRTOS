@@ -178,7 +178,7 @@ static int setup_fhirc(clock_numicro_fhirc_t fhirc)
  * Returns:
  * 0 if success, -errno otherwise
  */
-int clock_numicro_init(struct clock_settings *settings)
+int clock_numicro_init(const struct clock_settings *settings)
 {
     picoRTOS_assert(settings->clkdiv > 0, return -EINVAL);
     picoRTOS_assert(settings->clkdiv == 1u || (settings->clkdiv & 0x1u) == 0, return -EINVAL);

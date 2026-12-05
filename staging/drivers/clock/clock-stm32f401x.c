@@ -214,7 +214,7 @@ static int setup_hse(unsigned long hse)
     return 0;
 }
 
-static int setup_pll(struct clock_settings *settings)
+static int setup_pll(const struct clock_settings *settings)
 {
 #define VCO_MAX    432000000ul
 #define VCO_IN_MAX 2000000ul
@@ -385,7 +385,7 @@ static int set_ppre2(unsigned int prescaler)
  * Returns:
  * 0 if success, -errno otherwise
  */
-int clock_stm32f401x_init(struct clock_settings *settings)
+int clock_stm32f401x_init(const struct clock_settings *settings)
 {
     picoRTOS_assert(settings->sysclk < CLOCK_STM32F401X_SYSCLK_COUNT, return -EINVAL);
     picoRTOS_assert(settings->ahb_prescaler != 0, return -EINVAL);

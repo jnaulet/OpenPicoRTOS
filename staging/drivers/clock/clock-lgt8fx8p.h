@@ -44,6 +44,6 @@ struct clock_settings {
     clock_lgt8fx8p_wdclks_t wdclks;
 };
 
-int clock_lgt8fx8p_init(struct clock_settings *settings);
+int clock_lgt8fx8p_init(const struct clock_settings *settings);
 
 #endif

@@ -60,7 +60,7 @@ struct clock_settings {
     unsigned adc_prescaler;
 };
 
-int clock_stm32f10xxx_init(struct clock_settings *settings);
+int clock_stm32f10xxx_init(const struct clock_settings *settings);
 
 typedef enum {
     /* AHB */

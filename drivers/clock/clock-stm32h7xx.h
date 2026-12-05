@@ -79,7 +79,7 @@ struct clock_settings {
     clock_stm32h7xx_sw_t sw;
 };
 
-int clock_stm32h7xx_init(struct clock_settings *settings);
+int clock_stm32h7xx_init(const struct clock_settings *settings);
 
 /* TODO:
  * Beware, this list might be different depending on the chip

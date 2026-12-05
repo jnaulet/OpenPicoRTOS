@@ -271,7 +271,7 @@ static int ipwm_get_period_idle(struct ipwm *ctx)
 
 static int ipwm_get_period_acq(struct ipwm *ctx, pwm_period_us_t *period)
 {
-    struct pwm_nxp_emios *parent = ctx->parent;
+    const struct pwm_nxp_emios *parent = ctx->parent;
 
     if ((ctx->uc->S & S_FLAG) == 0)
         return -EAGAIN;

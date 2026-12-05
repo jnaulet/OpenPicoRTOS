@@ -301,7 +301,7 @@ static int read_data(struct spi *ctx, uint8_t *data)
     return (int)sizeof(uint32_t);
 }
 
-static int spi_xfer_dma_start(struct spi *ctx, void *rx, const void *tx, size_t n)
+static int spi_xfer_dma_start(struct spi *ctx, const void *rx, const void *tx, size_t n)
 {
     picoRTOS_assert(n > 0, return -EINVAL);
     /* null check */
@@ -356,7 +356,7 @@ static int spi_xfer_dma_wait(struct spi *ctx, size_t n)
     return -EAGAIN;
 }
 
-static int spi_xfer_dma(struct spi *ctx, void *rx, const void *tx, size_t n)
+static int spi_xfer_dma(struct spi *ctx, const void *rx, const void *tx, size_t n)
 {
     picoRTOS_assert(n > 0, return -EINVAL);
 

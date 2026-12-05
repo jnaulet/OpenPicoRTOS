@@ -31,7 +31,7 @@ struct clock_settings {
     unsigned int clkdiv;
 };
 
-int clock_n76e003_init(struct clock_settings *settings);
+int clock_n76e003_init(const struct clock_settings *settings);
 
 /* Implements:
  *

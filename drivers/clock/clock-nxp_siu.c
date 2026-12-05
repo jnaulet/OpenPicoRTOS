@@ -470,7 +470,7 @@ static int start_pcs(void)
  * Returns:
  * 0 if success, <0 error code otherwise
  */
-int clock_nxp_siu_init(struct clock_settings *settings)
+int clock_nxp_siu_init(const struct clock_settings *settings)
 {
     int res;
 

@@ -162,7 +162,7 @@ static int set_brp_and_prop(struct can *ctx, size_t brp, size_t tq)
     phase2 = tq - (propag + phase1);
 
     /* ignore out of bounds values */
-    if (propag < (size_t)PROPAG_MIN || propag > (size_t)PROPAG_MAX ||
+    if (propag < (size_t)PROPAG_MIN ||
         phase1 < (size_t)PHASE1_MIN || phase1 > (size_t)PHASE1_MAX ||
         phase2 < (size_t)PHASE2_MIN || phase2 > (size_t)PHASE2_MAX)
         return -EINVAL;
@@ -432,8 +432,9 @@ int can_read(struct can *ctx, can_id_t *id, void *buf, size_t n)
     return -EIO;
 }
 
-int can_request_frame(/*@unused@*/ struct can *ctx __attribute__((unused)),
-                      /*@unused@*/ can_id_t id __attribute__((unused)))
+int can_request_frame(struct can *ctx, can_id_t id)
 {
+    /*@i@*/ (void)ctx;
+    /*@i@*/ (void)id;
     return -ENOSYS;
 }

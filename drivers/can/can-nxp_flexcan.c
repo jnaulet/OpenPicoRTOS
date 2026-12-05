@@ -227,7 +227,7 @@ static int nxp_flexcan_set_ctrl1(struct can *ctx, size_t brp, size_t tq)
     pseg2 = tq - (propseg + pseg1);
 
     /* ignore out of bounds values */
-    if (propseg < (size_t)PROPSEG_MIN || propseg > (size_t)PROPSEG_MAX ||
+    if (propseg < (size_t)PROPSEG_MIN ||
         pseg1 < (size_t)PSEG1_MIN || pseg1 > (size_t)PSEG1_MAX ||
         pseg2 < (size_t)PSEG2_MIN || pseg2 > (size_t)PSEG2_MAX)
         return -EINVAL;
@@ -724,9 +724,11 @@ int can_read(struct can *ctx, can_id_t *id, void *buf, size_t n)
     return -EAGAIN;
 }
 
-int can_request_frame(/*@unused@*/ struct can *ctx __attribute__((unused)),
-                      /*@unused@*/ can_id_t id __attribute__((unused)))
+/* cppcheck-suppress [constParameterPointer] */
+int can_request_frame(struct can *ctx, can_id_t id)
 {
+    /*@i@*/ (void)ctx;
+    /*@i@*/ (void)id;
     return -ENOSYS;
 }
 

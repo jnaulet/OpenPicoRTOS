@@ -42,7 +42,7 @@ struct clock_settings {
     clock_stm8_cpudiv_t cpudiv;
 };
 
-int clock_stm8_init(struct clock_settings *settings);
+int clock_stm8_init(const struct clock_settings *settings);
 
 typedef enum {
     CLOCK_PCKEN10   = 0,    /* I2C */

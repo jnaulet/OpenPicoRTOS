@@ -305,7 +305,7 @@ int spi_setup(struct spi *ctx, const struct spi_settings *settings)
     return 0;
 }
 
-static int spi_xfer_dma_idle(struct spi *ctx, void *rx, const void *tx, size_t n)
+static int spi_xfer_dma_idle(struct spi *ctx, const void *rx, const void *tx, size_t n)
 {
     picoRTOS_assert(n > 0, return -EINVAL);
     /* null check */
@@ -376,7 +376,7 @@ static int spi_xfer_dma_xfer(struct spi *ctx, size_t n)
     return -EAGAIN;
 }
 
-static int spi_xfer_dma(struct spi *ctx, void *rx, const void *tx, size_t n)
+static int spi_xfer_dma(struct spi *ctx, const void *rx, const void *tx, size_t n)
 {
     picoRTOS_assert(n > 0, return -EINVAL);
 
